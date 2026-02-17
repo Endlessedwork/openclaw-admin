@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Openclaw Manager
 
-## Getting Started
+แดชบอร์ดจัดการ [OpenClaw Gateway](https://docs.openclaw.ai/) — จัดการ agents, channels, models, logs, memory, cron jobs และ health monitoring
 
-First, run the development server:
+## ความต้องการของระบบ
+
+- **Node.js** 18.x หรือ 20.x (แนะนำ 20 LTS)
+- **OpenClaw Gateway** ต้องรันอยู่เพื่อเชื่อมต่อ (port 18789)
+- **pnpm** หรือ **npm**
+
+---
+
+## การติดตั้งบน Ubuntu
+
+### 1. ติดตั้ง Node.js 20 LTS
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# ใช้ NodeSource
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# ตรวจสอบ
+node -v   # v20.x.x
+npm -v
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. ติดตั้ง build tools (สำหรับ better-sqlite3)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential python3
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. โคลนและติดตั้ง dependencies
 
-## Learn More
+```bash
+git clone https://github.com/Endlessedwork/openclaw-admin.git
+cd openclaw-admin
 
-To learn more about Next.js, take a look at the following resources:
+# ใช้ pnpm (แนะนำ)
+pnpm install
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# หรือ npm
+npm install
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 4. ตั้งค่า Environment
 
-## Deploy on Vercel
+```bash
+cp .env.example .env
+# แก้ไข .env ตามค่าที่ใช้จริง
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+ตัวแปรที่ต้องตั้งค่า:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| ตัวแปร | บังคับ | ค่าเริ่มต้น | คำอธิบาย |
+|--------|--------|-------------|----------|
+| `GATEWAY_TOKEN` | ✅ | - | Token สำหรับเชื่อมต่อ Gateway |
+| `MANAGER_AUTH_TOKEN` | ✅ | - | Token สำหรับเข้าถึงแดชบอร์ด |
+| `GATEWAY_URL` | - | `ws://127.0.0.1:18789` | WebSocket URL ของ Gateway |
+| `DATABASE_URL` | - | `file:./data/manager.db` | path ของ SQLite |
+| `ENCRYPTION_KEY` | - | - | 32-byte hex สำหรับเข้ารหัส credentials |
+
+### 5. สร้างฐานข้อมูล
+
+```bash
+pnpm db:push
+# หรือ npm run db:push
+```
+
+### 6. รัน Development Server
+
+```bash
+pnpm dev
+# หรือ npm run dev
+```
+
+เปิด [http://localhost:3000](http://localhost:3000)
+
+### 7. Production Build
+
+```bash
+pnpm build
+pnpm start
+```
+
+---
+
+## สคริปต์ที่มี
+
+| คำสั่ง | คำอธิบาย |
+|--------|----------|
+| `pnpm dev` | รัน development server |
+| `pnpm build` | สร้าง production build |
+| `pnpm start` | รัน production server |
+| `pnpm db:push` | สร้าง/อัปเดต schema ในฐานข้อมูล |
+| `pnpm db:studio` | เปิด Drizzle Studio สำหรับดูข้อมูล |
+| `pnpm test` | รัน unit tests |
+
+---
+
+## โครงสร้างหลัก
+
+- **Gateway** — ต้องรัน OpenClaw Gateway ก่อน (ดู [docs.openclaw.ai](https://docs.openclaw.ai/))
+- **Manager** — แอปนี้เป็นแดชบอร์ดจัดการ ไม่ใช่ตัวรัน agents โดยตรง
+- **Database** — SQLite สำหรับ preferences, audit logs, alert rules
+
+ดูรายละเอียดใน [docs/architecture.md](docs/architecture.md)
